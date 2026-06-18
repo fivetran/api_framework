@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-HVR Single-File MCP Server
+HVR MCP Server
 ==========================
 A comprehensive MCP (Model Context Protocol) server consolidating 
 HVR API connectivity, state management, and replication workflow automation.
@@ -79,7 +79,7 @@ class HVRAPIClient:
                     if new_token:
                         self.access_token = new_token
                         kwargs["headers"].update(self._get_auth_headers())
-                        print("🔄 Retrying request with refreshed token...", file=sys.stderr)
+                        print(" Retrying request with refreshed token...", file=sys.stderr)
                         response = requests.request(method, url, **kwargs)
                 except Exception as refresh_err:
                     print(f"❌ Failed to refresh authentication token: {refresh_err}", file=sys.stderr)
@@ -249,26 +249,26 @@ class HVRAPIClient:
         - Unfreezes the hub if it is frozen.
         - Freezes the hub if it is live and matches target hub_id.
         """
-        print(f"🔍 Checking status of hub: {hub}")
+        print(f" Checking status of hub: {hub}")
         hub_status = self.get_hub_status(hub=hub)
         hub_state = hub_status.get('Hub_State')
         current_hub_id = hub_status.get('Hub_Id')
         
         if hub_state == 'FROZEN':
-            print(f"❄️ Hub is frozen. Unfreezing: {hub}")
+            print(f" Hub is frozen. Unfreezing: {hub}")
             self.post_hub_startv2(hub=hub)
             action_taken = "Hub unfrozen (started)"
         elif hub_state == 'LIVE' and current_hub_id == hub_id:
-            print(f"🔥 Hub is live and matches target. Freezing: {hub}")
+            print(f" Hub is live and matches target. Freezing: {hub}")
             self.post_hub_update(hub=hub)
             action_taken = "Hub frozen"
         else:
-            print("ℹ️ Hub state does not match conditions. No action taken.")
+            print(" Hub state does not match conditions. No action taken.")
             return "Not Mapped"
 
         time.sleep(2)  # Wait for state change propagation
         updated_status = self.get_hub_status(hub=hub)
-        print(f"📊 Updated Hub Status:\n{json.dumps(updated_status, indent=2)}")
+        print(f" Updated Hub Status:\n{json.dumps(updated_status, indent=2)}")
         
         return action_taken
 
@@ -298,7 +298,7 @@ class HVRAPIClient:
         start_time = time.time()
         event_id = event_id.replace('%', ':')
         
-        print(f"🕒 Polling refresh job for channel: {channel} (Event: {event_id})")
+        print(f" Polling refresh job for channel: {channel} (Event: {event_id})")
         
         while time.time() - start_time < timeout:
             try:
@@ -314,7 +314,7 @@ class HVRAPIClient:
                 
                 event = list(events.values())[0]
                 event_state = event.get('state', 'UNKNOWN')
-                print(f"📡 Event State: {event_state}")
+                print(f" Event State: {event_state}")
                 
                 if event_state == 'ACTIVE':
                     time.sleep(poll_interval)
@@ -332,7 +332,7 @@ class HVRAPIClient:
                 print(f"⚠️ Error polling event: {e}. Retrying...", file=sys.stderr)
                 time.sleep(poll_interval)
         
-        print("⏰ Refresh polling timed out.")
+        print(" Refresh polling timed out.")
         return None
 
     def _summarize_refresh_event(self, event: Dict[str, Any]) -> Dict[str, Any]:
@@ -355,7 +355,7 @@ class HVRAPIClient:
                     'result': result.get('result', 'N/A'),
                     'value': result.get('value', 'N/A')
                 })
-        print(f"\n📊 Summary:\n{json.dumps(summary, indent=2)}")
+        print(f"\n Summary:\n{json.dumps(summary, indent=2)}")
         return summary
 
     def execute_comprehensive_refresh(self, hub: str, channel: str, location: str = 'test_repo') -> Optional[Dict[str, Any]]:
@@ -367,7 +367,7 @@ class HVRAPIClient:
         event_id = start_response.get('posted_ev_id', '').replace('%', ':')
         job_id = start_response.get('job')
         
-        print(f"🚀 Triggered job: {job_id} | Event: {event_id}")
+        print(f" Triggered job: {job_id} | Event: {event_id}")
         return self.poll_refresh_job(hub, channel, event_id, location)
 
     # --------------------------------------------------------------------------
@@ -377,7 +377,7 @@ class HVRAPIClient:
     def capture_source_table_definition(self, hub: str, source_location: str, table_name: str) -> Optional[Dict[str, Any]]:
         """Redefines and captures the DDL/JSON definition of a source database table."""
         params = {"direction": "source"}
-        print(f"🔍 Redefining source table definition: {table_name} from {source_location}")
+        print(f" Redefining source table definition: {table_name} from {source_location}")
 
         # Preflight layout query
         list_urls = [
@@ -457,7 +457,7 @@ class HVRAPIClient:
         }
         
         try:
-            print(f"📥 Importing definition for table '{table_name}' into channel '{channel}'")
+            print(f" Importing definition for table '{table_name}' into channel '{channel}'")
             response = self._request("POST", url_primary, json=payload_replace, verify=False)
             
             if response.status_code in (400, 404):
@@ -507,7 +507,7 @@ class HVRAPIClient:
 
         for pl, label in attempts:
             try:
-                print(f"🔎 Adapt CHECK → {url} ({label})")
+                print(f" Adapt CHECK → {url} ({label})")
                 response = self._request("POST", url, json=pl, verify=False)
                 return response.json()
             except requests.exceptions.RequestException as e:
@@ -556,7 +556,7 @@ class HVRAPIClient:
 
         for pl, label in attempts:
             try:
-                print(f"📝 Adapt APPLY → {url} ({label})")
+                print(f" Adapt APPLY → {url} ({label})")
                 response = self._request("POST", url, json=pl, verify=False)
                 return response.json()
             except requests.exceptions.RequestException as e:
@@ -566,7 +566,7 @@ class HVRAPIClient:
 
     def test_target_connectivity_for_table(self, hub: str, channel: str, location: str, table_name: str) -> bool:
         """Performs lightweight check/redefine preflight testing for target database location reachability."""
-        print(f"🔌 Checking target path connectivity: location '{location}' | context '{table_name}'")
+        print(f" Checking target path connectivity: location '{location}' | context '{table_name}'")
         res = self.adapt_check_tables(
             hub=hub,
             channel=channel,
@@ -606,12 +606,12 @@ class HVRAPIClient:
         
         try:
             op_label = "metadata-only" if not fill else "data-refresh"
-            print(f"🔧 Target Schema Update ({op_label}): {table_names} on locations {target_locations}")
+            print(f" Target Schema Update ({op_label}): {table_names} on locations {target_locations}")
             
             response = None
             for url_try, payload_try in endpoint_attempts:
                 try:
-                    print(f"➡️  POST {url_try}")
+                    print(f"  POST {url_try}")
                     response = self._request("POST", url_try, json=payload_try, verify=False)
                     if response.status_code < 400:
                         break
@@ -634,7 +634,7 @@ class HVRAPIClient:
         params = {"type": job_type}
         
         try:
-            print(f"🔍 Monitoring {job_type} executions...")
+            print(f" Monitoring {job_type} executions...")
             try:
                 response = self._request("GET", url, params=params, verify=False)
             except requests.exceptions.HTTPError as e:
@@ -645,7 +645,7 @@ class HVRAPIClient:
                     raise e
             
             jobs = response.json()
-            print(f"📊 Evaluated {len(jobs)} active/historical alignment runs.")
+            print(f" Evaluated {len(jobs)} active/historical alignment runs.")
             for jid, jinfo in jobs.items():
                 print(f"   • Job {jid}: status '{jinfo.get('state')}' - {jinfo.get('description')}")
             return jobs
@@ -661,7 +661,7 @@ class HVRAPIClient:
             'table': [table_name]
         }
         try:
-            print(f"🔍 Fetching catalog schema: {url}")
+            print(f" Fetching catalog schema: {url}")
             response = self._request("GET", url, params=params, verify=False)
             data = response.json()
             if table_name in data:
@@ -688,7 +688,7 @@ class HVRAPIClient:
         4. Aligns structures inside destination database nodes.
         5. Validates structural completeness catalog changes.
         """
-        print(f"🚀 Initializing Schema Sync Automation: Table '{table_name}'")
+        print(f" Initializing Schema Sync Automation: Table '{table_name}'")
         print(f"   From: '{source_location}' | To: {target_locations}")
         print("=" * 60)
         
@@ -701,7 +701,7 @@ class HVRAPIClient:
         }
         
         # Step 1: Catalog Redefine Source Comparison
-        print("\n📋 STEP 1: Syncing structure details from Source to Hub")
+        print("\n STEP 1: Syncing structure details from Source to Hub")
         check_result = self.adapt_check_tables(hub, channel, source_location, [table_name])
         workflow_results["steps"]["check_source"] = {"status": "success" if check_result else "failed", "result": check_result}
         if check_result is None:
@@ -717,12 +717,12 @@ class HVRAPIClient:
             return workflow_results
         
         # Step 2: Read Hub Schema Definition
-        print("\n📥 STEP 2: Verifying catalog adaptation updates inside Hub definition")
+        print("\n STEP 2: Verifying catalog adaptation updates inside Hub definition")
         before_def = self.get_table_definition(hub, channel, table_name)
         workflow_results["steps"]["hub_definition_after_apply"] = {"status": "success", "definition": before_def}
         
         # Step 3: Align target tables schema
-        print("\n🔧 STEP 3: Applying schema alignment across targets")
+        print("\n STEP 3: Applying schema alignment across targets")
         targets_apply = {}
         for tgt in target_locations:
             ok = self.test_target_connectivity_for_table(hub, channel, tgt, table_name)
@@ -796,7 +796,7 @@ class HVRAPIClient:
         
         workflow_results["status"] = "success"
         workflow_results["message"] = "Metadata schema evolution complete. Zero data movement executed."
-        print("\n🎉 SCHEMA SYNCHRONIZATION RUN COMPLETE!")
+        print("\n SCHEMA SYNCHRONIZATION RUN COMPLETE!")
         return workflow_results
 
 
@@ -868,9 +868,9 @@ def get_client() -> HVRAPIClient:
                     "Config file 'config.json' missing at '/config.json' and all fallback directories."
                 )
 
-        username = y['fivetran']['username']
-        password = y['fivetran']['password']
-        base_url = y['fivetran']['base_url']
+        username = y['hvr']['username']
+        password = y['hvr']['password']
+        base_url = y['hvr']['base_url']
         
         access_token = test_authentication(username, password, base_url)
         if not access_token:
